@@ -1,11 +1,12 @@
 # SlideMD — Project State (Discovery Phase)
 
 Last updated: 2026-12-31
-Phase: **Skeleton stabilization** — discovery remains paused. The bootstrap
-skeleton was reviewed, fixed, pushed, and its first GitHub Actions run
-**succeeded** (run 53050444737, commit 7f645b3). Core unit tests and the debug
-APK build are **verified**; app runtime behavior remains unverified (see
-section 3a).
+Phase: **Implementation bootstrap** — discovery remains paused. The skeleton
+was verified (run 53050444737) and the Material 3 Android UI redesign is
+implemented, compiled, and pushed. Latest verified code is commit `2d8b911`
+(run 53053154518, including the UI redesign `5d5ee82` and a disabled-button
+contrast follow-up). Core tests and debug APK builds are **verified**; app
+runtime/visual behavior remains unverified (see section 3a).
 
 This file is the living record of confirmed decisions, proposals, open questions,
 and status. It is updated after each discovery conversation.
@@ -21,7 +22,7 @@ and status. It is updated after each discovery conversation.
 | OpenCode | v2.6.4 |
 | EGM plugin | `opencode-egm` 0.1.3, installed from npm cache and listed by `opencode plugin list` |
 | Android toolchain | `java`, `gradle`, `adb` not installed (local APK builds are out of scope by design) |
-| Git | 2.56.1; local repo on `main`; remote `origin` = `git@github.com:Hysm25/Slide.md.git`; initial skeleton commit `7f645b3` pushed to `origin/main` on 2026-12-31 (SSH + `gh` authenticated as `Hysm25`) |
+| Git | 2.56.1; local repo on `main`; remote `origin` = `git@github.com:Hysm25/Slide.md.git`; skeleton (`7f645b3`) and Material 3 UI redesign (`5d5ee82`, follow-up `2d8b911`) pushed to `origin/main` on 2026-12-31 (SSH + `gh` authenticated as `Hysm25`) |
 
 ## 2. EGM Plugin (verified against installed source and `plugin.json`)
 
@@ -682,19 +683,46 @@ but the spike modules are not written yet, so execution stays BLOCKED.
   plus 4 added during skeleton stabilization (consecutive/padded/trailing
   separators, unclosed leading delimiter, malformed frontmatter lines,
   Markdown + indentation + Unicode preservation).
-- `app`: `MainActivity` + `EditorWorkspace` — in-memory sample deck; tablet
-  (`>= 720 dp`) split editor + preview, phone Edit/Preview toggle; minimal
-  Prev/Next slide stepping; the preview is explicitly a **raw-text placeholder**
-  with heading emphasis, not the SlideMD renderer.
+- `app` (Material 3 UI redesign, 2026-12-31):
+  - `theme/Color.kt` + `theme/Theme.kt`: Material 3 `SlideMDTheme` using
+    Android 12+ dynamic color with a blue-seed light/dark fallback palette; all
+    screens read semantic `MaterialTheme.colorScheme` roles.
+  - `MainActivity.kt`: `enableEdgeToEdge()` + `SlideMDTheme { SlideMDApp() }`.
+  - `ui/EditorWorkspace.kt`: `SlideMDApp` state + adaptive shell. Phone
+    (`maxWidth < 600 dp`): `Scaffold` + `TopAppBar` + bottom `NavigationBar`
+    with Edit / Preview destinations. Wide windows (`>= 600 dp`, tablets and
+    landscape phones): `Scaffold` + `NavigationRail` with Edit / Split /
+    Preview modes; wide split defaults to Split on `>= 840 dp` and single-pane
+    modes are width-capped; `imePadding()` applied to the scaffold and saved
+    state (`rememberSaveable`) for source, slide index and mode.
+  - `ui/EditorPane.kt`: full-height multiline `OutlinedTextField` with explicit
+    theme text/container/border/cursor/placeholder colors, monospace 15 sp /
+    24 sp line height.
+  - `ui/PreviewPane.kt`: preview card with `BoxWithConstraints` stage that fits
+    the slide to both width and height while preserving `DeckMeta.aspectRatio`;
+    `LinearProgressIndicator`, accessible Previous / Next `FilledTonalButton`s
+    (48 dp minimum height, explicit theme-role disabled colors for readable
+    boundary states), current-slide header. Slide text is still the raw
+    placeholder renderer with heading emphasis (not the final SlideMD renderer).
+  - `ui/UiComponents.kt` (`PaneHeader`, `SplitPaneIcon`) and `ui/SampleDeck.kt`.
+  - New dependency: `androidx.compose.material:material-icons-core` (BOM-managed,
+    1.7.6) for the Edit / PlayArrow / keyboard-arrow icons.
+- `README.md`, `.gitignore` (build outputs, local SDK config, `.kotlin/`),
+  `.github/workflows/android.yml`. Skeleton commit `7f645b3`, docs commit
+  `b8048ba`, UI redesign commits `5d5ee82` and `2d8b911` pushed to `origin`. Repo-local Git
+  identity set from the verified GitHub account (`Hysm25` /
+  `302650875+Hysm25@users.noreply.github.com`, GitHub noreply address).
 - `README.md`, `.gitignore` (build outputs, local SDK config, `.kotlin/`),
   `.github/workflows/android.yml`. Initial skeleton commit `7f645b3` on `main`
   was pushed to `origin` (`git@github.com:Hysm25/Slide.md.git`). Repo-local Git
   identity set from the verified GitHub account (`Hysm25` /
   `302650875+Hysm25@users.noreply.github.com`, GitHub noreply address).
 
-### Classification (as of 2026-12-31, after CI run 53050444737)
-- **Implemented**: core model + parser + 12 unit tests; Compose editor/preview
-  skeleton; Gradle config; CI workflow; docs.
+### Classification (as of 2026-12-31, after CI run 53053154518)
+- **Implemented**: core model + parser + 12 unit tests; Material 3 adaptive
+  editor/preview UI (theme, phone and tablet scaffolds, editor pane, preview
+  pane with ratio-fit stage and slide navigation); Gradle config; CI workflow;
+  docs.
 - **Tested and verified**: GitHub Actions run
   [#53050444737](https://github.com/Hysm25/Slide.md/actions/runs/53050444737)
   (push to `main`, commit `7f645b3`, conclusion **success**, job `build` took
@@ -705,11 +733,23 @@ but the spike modules are not written yet, so execution stays BLOCKED.
     uploaded as artifact `slidemd-debug-apk`.
   - JDK 17, Android SDK (platform 35, build-tools 35.0.0), Gradle 8.10.2, and
     dependency resolution all worked in CI.
-- **Implemented but not yet verified**: runtime behavior of the Compose app on
-  a device or emulator (the APK compiles and packages, but no UI/instrumented
-  test runs and the app has not been launched), on-device installation,
-  preview/bidi behavior in the UI, release builds/signing, and parser edge
-  cases outside the 12 tests.
+  - Material 3 UI redesign verified by
+    [#53052636426](https://github.com/Hysm25/Slide.md/actions/runs/53052636426)
+    (push, commit `5d5ee82`, conclusion **success**, job `build` 3m0s), then the
+    disabled-button contrast follow-up verified by
+    [#53053154518](https://github.com/Hysm25/Slide.md/actions/runs/53053154518)
+    (push, commit `2d8b911`, conclusion **success**, job `build` 1m20s):
+    `:core:test` passed and `:app:assembleDebug` compiled the UI, built the
+    APK, and uploaded artifact `slidemd-debug-apk`.
+- **Implemented but not yet verified**: runtime and visual behavior of the
+  Compose UI on a device or emulator — edge-to-edge/status-bar insets, keyboard
+  and `imePadding` behavior, phone vs tablet/landscape layouts, light/dark and
+  dynamic colors, editor readability, preview aspect-ratio rendering, button
+  states and TalkBack labels. The APK compiles and packages, but no
+  UI/instrumented test runs, the app has not been launched, and **no runtime
+  screenshots have been captured** (no device/emulator available; CI only
+  builds and runs JVM tests). Also unverified: on-device installation, release
+  builds/signing, and parser edge cases outside the 12 tests.
 - **Planned**: real parser/Markdown, SAF storage and autosave, layout engine,
   display list, Compose/PDF renderers, themes/fonts, math, diagrams, charts,
   code highlighting, numbering/references, RTL mirroring, presenting, PDF
@@ -733,9 +773,16 @@ export, settings, and all spike modules.
   executed (not up-to-date) and all 12 tests passed.
 - **Debug APK:** `gradle :app:assembleDebug` — BUILD SUCCESSFUL; the APK upload
   step succeeded (artifact `slidemd-debug-apk`).
-- **Not verified by this run:** app runtime/UI behavior on a device or emulator
-  (no emulator, instrumented, or UI tests in CI), installing/launching the APK,
-  release builds/signing, and every feature listed under "Planned".
+- **Material 3 UI redesign runs:** [Android CI #53052636426](https://github.com/Hysm25/Slide.md/actions/runs/53052636426)
+  (commit `5d5ee82`, conclusion **success**) and
+  [#53053154518](https://github.com/Hysm25/Slide.md/actions/runs/53053154518)
+  (commit `2d8b911`, disabled-button contrast follow-up, conclusion **success**,
+  job `build` 1m20s) both ran `:core:test` and `:app:assembleDebug` and uploaded
+  the APK successfully.
+- **Not verified by these runs:** app runtime/UI behavior on a device or
+  emulator (no emulator, instrumented, or UI tests in CI), installing/launching
+  the APK, visual screenshots, release builds/signing, and every feature listed
+  under "Planned".
 - **Process notes:** Review corrected the local Gradle version from 8.11.1 to
   8.10.2 before the first run (Kotlin 2.1.0 supported range), refreshed workflow
   action majors, and added four parser tests. These changes were validated by
@@ -996,3 +1043,24 @@ Status: `[x]` answered (details in section 3), `[>]` asking now, `[ ]` pending.
   build are now **tested and verified**; app runtime is **implemented but not
   yet verified**; V7e, V8–V10, T20–T24 remain **unresolved**. No feature work
   (SAF, autosave, rendering, PDF) was started.
+- **2026-12-31** — Material 3 Android UI redesign implemented and pushed as
+  `5d5ee82` ("Redesign Android UI with Material 3 adaptive workspace").
+  Replaced the ad-hoc header/buttons/text field with `Scaffold`, `TopAppBar`,
+  phone `NavigationBar` (Edit/Preview), tablet `NavigationRail`
+  (Edit/Split/Preview), Material 3 theme files (`Color.kt`, `Theme.kt` with
+  dynamic color + blue-seed light/dark schemes), explicit editor colors, and a
+  ratio-fit preview stage with accessible Previous/Next controls and progress.
+  Added only `material-icons-core` (BOM-managed). CI run
+  [#53052636426](https://github.com/Hysm25/Slide.md/actions/runs/53052636426)
+  **succeeded**: core tests passed and the debug APK built/uploaded. No
+  device/emulator runtime or screenshot verification was possible; app runtime
+  remains implemented-but-unverified. Discovery topics V7e, V8–V10, T20–T24
+  untouched; SAF, autosave, PDF, and real rendering were not started.
+- **2026-12-31** — Follow-up `2d8b911` ("Improve disabled slide navigation
+  contrast"): Previous/Next `FilledTonalButton` disabled colors set explicitly
+  from theme roles (`surfaceContainerHighest` container, `onSurfaceVariant`
+  content) so boundary states stay readable instead of relying on the faint
+  Material default disabled alpha. CI run
+  [#53053154518](https://github.com/Hysm25/Slide.md/actions/runs/53053154518)
+  **succeeded** (core tests, debug APK build/upload). Runtime/visual behavior
+  remains unverified; no screenshots were captured.

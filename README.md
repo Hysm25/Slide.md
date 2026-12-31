@@ -3,19 +3,20 @@
 A native Android (Kotlin, Jetpack Compose, Material 3) academic presentation
 app built around a writing-first Markdown language, also called SlideMD.
 
-**Status:** implementation bootstrap (skeleton verified). Discovery is paused;
-requirements and decisions live in
+**Status:** implementation bootstrap. Discovery is paused; requirements and
+decisions live in
 [`docs/discovery/PROJECT_STATE.md`](docs/discovery/PROJECT_STATE.md). This tree
-is a first skeleton: a pure-Kotlin `:core` parser and a minimal Compose
-editor/preview screen. Most of the product (real Markdown rendering, layout
-engine, PDF, SAF storage, themes, diagrams, math) is not implemented yet.
+is an early skeleton: a pure-Kotlin `:core` parser and a Material 3 adaptive
+editor/preview shell. Most of the product (real Markdown rendering, layout
+engine, PDF, SAF storage, themes for slides, diagrams, math) is not implemented
+yet.
 
 | Area | State |
 | --- | --- |
-| Implemented | Core model + deck shell parser, 12 JUnit tests, Compose editor/preview skeleton, Gradle config, CI workflow |
-| Tested and verified | Core unit tests (12 JUnit tests) and debug APK build via GitHub Actions run [#53050444737](https://github.com/Hysm25/Slide.md/actions/runs/53050444737) — **success** on 2026-12-31 (commit `7f645b3`) |
-| Implemented, not yet verified | Runtime/UI behavior of the Compose app on a device or emulator (CI only builds the APK and runs JVM tests); release builds/signing; parser edge cases outside the 12 tests |
-| Planned | Real Markdown renderer, layout engine, SAF storage/autosave, themes/fonts, math, diagrams, charts, code highlighting, numbering/refs, RTL, presenting, PDF export, settings, spikes V1–V3 |
+| Implemented | Core model + deck shell parser, 12 JUnit tests; Material 3 adaptive workspace (phone bottom `NavigationBar` with Edit/Preview, tablet `NavigationRail` with Edit/Split/Preview, ratio-fit slide preview, live preview, light/dark theme); Gradle config; CI workflow |
+| Tested and verified | Core unit tests (12 JUnit tests) and debug APK build via GitHub Actions run [#53053154518](https://github.com/Hysm25/Slide.md/actions/runs/53053154518) — **success** on 2026-12-31 (commit `2d8b911`, UI redesign plus disabled-button contrast follow-up); earlier runs also passed |
+| Implemented, not yet verified | Runtime/visual behavior of the Compose UI on a device or emulator (edge-to-edge insets, keyboard behavior, phone/tablet layouts, light/dark themes, aspect-ratio rendering); release builds/signing; parser edge cases outside the 12 tests |
+| Planned | Real Markdown renderer, layout engine, SAF storage/autosave, slide themes/fonts, math, diagrams, charts, code highlighting, numbering/refs, RTL, presenting, PDF export, settings, spikes V1–V3 |
 | Unresolved | V7e, V8, V9, V10, T20–T24 (carried forward from discovery) |
 
 ## Layout
@@ -23,7 +24,7 @@ engine, PDF, SAF storage, themes, diagrams, math) is not implemented yet.
 | Path | Purpose |
 | --- | --- |
 | `core/` | Pure Kotlin/JVM module: SlideMD model, parser, later the layout engine and display list. Must not depend on Android. |
-| `app/` | Android app module: Compose UI, SAF storage, Compose/PDF render backends. |
+| `app/` | Android app module: Material 3 theme (`theme/`) and Compose workspace (`ui/`), later SAF storage and Compose/PDF render backends. |
 | `.github/workflows/android.yml` | The only build path: core tests + debug APK on GitHub Actions. No local Gradle/Android builds are required or expected. |
 
 ## Build
@@ -44,7 +45,7 @@ Workflow actions: `actions/checkout@v7`, `actions/setup-java@v6` (Temurin 17),
 `build-tools;35.0.0`), `gradle/actions/setup-gradle@v6`, and
 `actions/upload-artifact@v7`.
 
-First CI run: **success** ([run #53050444737](https://github.com/Hysm25/Slide.md/actions/runs/53050444737),
-2026-12-31, commit `7f645b3`) — `:core:test` and `:app:assembleDebug` both
-succeeded and the debug APK uploaded. The app's runtime UI has not been run on a
-device or emulator yet.
+Latest verified code run: **success** ([run #53053154518](https://github.com/Hysm25/Slide.md/actions/runs/53053154518),
+2026-12-31, commit `2d8b911`) — `:core:test` and `:app:assembleDebug` both
+succeeded and the debug APK uploaded. The app's runtime UI has not been launched
+on a device or emulator yet, and no runtime screenshots have been captured.
