@@ -1,73 +1,88 @@
 package com.slidemd.app.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Writing surface: a multiline Material 3 [OutlinedTextField] with explicit
- * theme-based text, container, border, cursor and placeholder colors so the
- * source stays readable in both light and dark themes.
+ * Full-bleed Markdown source editor with Obsidian-like live styling. The
+ * underlying Markdown text is unchanged; [MarkdownVisualTransformation] only
+ * changes how it is drawn.
  */
 @Composable
 internal fun EditorPane(
-    source: String,
-    onSourceChange: (String) -> Unit,
-    slideCount: Int,
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val editorStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontFamily = FontFamily.Monospace,
-        fontSize = 15.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.sp,
-        color = MaterialTheme.colorScheme.onSurface,
-    )
-    val colors = OutlinedTextFieldDefaults.colors(
-        focusedTextColor = MaterialTheme.colorScheme.onSurface,
-        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        cursorColor = MaterialTheme.colorScheme.primary,
-        focusedBorderColor = MaterialTheme.colorScheme.primary,
-        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-        focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        PaneHeader(
-            title = "Markdown source",
-            trailing = if (slideCount == 1) "1 slide" else "$slideCount slides",
-            modifier = Modifier.padding(horizontal = 4.dp),
-        )
-        OutlinedTextField(
-            value = source,
-            onValueChange = onSourceChange,
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            textStyle = editorStyle,
-            placeholder = {
-                Text(
-                    text = "Write SlideMD here…",
-                    style = editorStyle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
-            shape = MaterialTheme.shapes.medium,
-            colors = colors,
+    val colorScheme = MaterialTheme.colorScheme
+    val markdownColors = remember(colorScheme) {
+        MarkdownEditorColors(
+            text = colorScheme.onSurface,
+            muted = colorScheme.onSurfaceVariant,
+            accent = colorScheme.primary,
+            codeBackground = colorScheme.surfaceContainerHigh,
         )
     }
+    val activeLines = remember(value.text, value.selection) {
+        activeLineRange(value.text, value.selection.start, value.selection.end)
+    }
+    val transformation = remember(activeLines, markdownColors) {
+        MarkdownVisualTransformation(activeLines, markdownColors)
+    }
+    val editorStyle = MaterialTheme.typography.bodyLarge.copy(
+        color = colorScheme.onSurface,
+        fontFamily = FontFamily.SansSerif,
+        fontSize = 16.sp,
+        lineHeight = 28.sp,
+        letterSpacing = 0.sp,
+        textAlign = TextAlign.Start,
+        textDirection = TextDirection.ContentOrLtr,
+    )
+    val keyboardOptions = remember {
+        KeyboardOptions(
+            capitalization = KeyboardCapitalization.None,
+            autoCorrectEnabled = false,
+        )
+    }
+
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+        textStyle = editorStyle,
+        keyboardOptions = keyboardOptions,
+        cursorBrush = SolidColor(colorScheme.primary),
+        visualTransformation = transformation,
+        decorationBox = { innerTextField ->
+            Box(modifier = Modifier.fillMaxSize()) {
+                if (value.text.isEmpty()) {
+                    Text(
+                        text = "Start writing Markdown…",
+                        style = editorStyle,
+                        color = colorScheme.onSurfaceVariant,
+                    )
+                }
+                innerTextField()
+            }
+        },
+    )
 }

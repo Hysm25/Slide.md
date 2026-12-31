@@ -52,6 +52,49 @@ class DeckParserTest {
     }
 
     @Test
+    fun `longer fences ignore nested fence markers and separators`() {
+        val source = """
+            ````markdown
+            ```kotlin
+            val a = 1
+            ---
+            ```
+            ````
+            still code: ---
+
+            ---
+
+            # Next
+        """.trimIndent()
+        val deck = DeckParser.parse(source)
+        assertEquals(2, deck.slides.size)
+        assertTrue(deck.slides[0].body.contains("val a = 1"))
+        assertTrue(deck.slides[0].body.contains("```kotlin"))
+        assertTrue(deck.slides[0].body.contains("still code: ---"))
+        assertEquals("# Next", deck.slides[1].body)
+    }
+
+    @Test
+    fun `closing fence must match opening character and minimum length`() {
+        val source = """
+            ```
+            ---
+            ~~~~
+            ---
+            ````
+
+            ---
+
+            # Next
+        """.trimIndent()
+        val deck = DeckParser.parse(source)
+        assertEquals(2, deck.slides.size)
+        assertTrue(deck.slides[0].body.contains("~~~~"))
+        assertTrue(deck.slides[0].body.contains("---"))
+        assertEquals("# Next", deck.slides[1].body)
+    }
+
+    @Test
     fun `parses frontmatter and starts the first slide after it`() {
         val source = """
             ---
@@ -78,6 +121,17 @@ class DeckParserTest {
     }
 
     @Test
+    fun `frontmatter delimiters do not create extra slides with code blocks and separators`() {
+        val source = "---\ntitle: T\n---\n# A\n\n```\n---\n```\n\n---\n\n# B\n"
+        val deck = DeckParser.parse(source)
+        assertTrue(deck.hasFrontmatter)
+        assertEquals("T", deck.meta.title)
+        assertEquals(2, deck.slides.size)
+        assertEquals("# A\n\n```\n---\n```", deck.slides[0].body)
+        assertEquals("# B", deck.slides[1].body)
+    }
+
+    @Test
     fun `uses defaults for missing or unknown frontmatter keys`() {
         val deck = DeckParser.parse("---\ntitle: T\nsomething_unknown: x\n---\nbody")
         assertEquals(Direction.AUTO, deck.meta.direction)
@@ -91,6 +145,15 @@ class DeckParserTest {
         assertFalse(deck.hasFrontmatter)
         assertEquals(1, deck.slides.size)
         assertEquals("# Second slide", deck.slides[0].body)
+    }
+
+    @Test
+    fun `leading separator followed by headings is not mistaken for frontmatter`() {
+        val deck = DeckParser.parse("---\n# First\n---\n# Second")
+        assertFalse(deck.hasFrontmatter)
+        assertNull(deck.meta.title)
+        assertEquals(listOf("# First", "# Second"), deck.slides.map { it.body })
+        assertEquals(listOf(1, 2), deck.slides.map { it.number })
     }
 
     @Test
@@ -109,12 +172,32 @@ class DeckParserTest {
     }
 
     @Test
-    fun `consecutive, padded, and trailing separators do not create empty slides`() {
+    fun `consecutive and padded separators do not create empty intermediate slides`() {
         val source = "# A\n\n---\n   ---   \n\n# B\n\n---\n"
         val deck = DeckParser.parse(source)
-        assertEquals(2, deck.slides.size)
-        assertEquals(listOf("# A", "# B"), deck.slides.map { it.body })
-        assertEquals(listOf(1, 2), deck.slides.map { it.number })
+        assertEquals(3, deck.slides.size)
+        assertEquals(listOf("# A", "# B", ""), deck.slides.map { it.body })
+        assertEquals(listOf(1, 2, 3), deck.slides.map { it.number })
+    }
+
+    @Test
+    fun `trailing separator immediately opens an empty next slide`() {
+        assertEquals(listOf("# A", ""), DeckParser.parse("# A\n---").slides.map { it.body })
+        assertEquals(listOf("# A", ""), DeckParser.parse("# A\n---\n").slides.map { it.body })
+        assertEquals(listOf("# A", ""), DeckParser.parse("# A\r\n---\r\n  ").slides.map { it.body })
+        assertEquals(listOf("# A", ""), DeckParser.parse("# A\n---\n---").slides.map { it.body })
+    }
+
+    @Test
+    fun `editing sequence from separator to new slide re-parses reliably`() {
+        val prefix = "---\ntitle: T\n---\n\n# A"
+        assertEquals(listOf("# A"), DeckParser.parse(prefix).slides.map { it.body })
+
+        val afterSeparator = DeckParser.parse("$prefix\n\n---")
+        assertEquals(listOf("# A", ""), afterSeparator.slides.map { it.body })
+
+        val afterContent = DeckParser.parse("$prefix\n\n---\n\n# B")
+        assertEquals(listOf("# A", "# B"), afterContent.slides.map { it.body })
     }
 
     @Test

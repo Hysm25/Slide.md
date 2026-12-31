@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,9 +17,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,17 +28,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.slidemd.core.model.AspectRatio
 import com.slidemd.core.model.Deck
 import com.slidemd.core.model.Slide
 
 /**
- * Preview surface with ratio-correct slide stage and explicit Previous / Next
- * navigation. The placeholder slide renderer preserves the earlier raw-text
- * preview behavior and is not the final SlideMD renderer.
+ * Preview stage fitted to the available space at the deck's exact aspect ratio,
+ * with compact Previous/Next controls. The slide itself always uses the fixed
+ * light presentation palette, independent of the app's Material 3 theme.
  */
 @Composable
 internal fun PreviewPane(
@@ -56,45 +56,28 @@ internal fun PreviewPane(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        PaneHeader(
-            title = "Slide preview",
-            trailing = if (slide == null) null else "Slide ${slideIndex + 1} of $slideCount",
-            modifier = Modifier.padding(horizontal = 4.dp),
-        )
-        Surface(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
-            if (slide == null) {
-                Box(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "No slides yet.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            } else {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    SlideStage(
-                        slide = slide,
-                        aspectRatio = deck.meta.aspectRatio,
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                    )
-                    NavigationControls(
-                        slideIndex = slideIndex,
-                        slideCount = slideCount,
-                        onSlideIndexChange = onSlideIndexChange,
-                    )
-                }
+        if (slide == null) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "No slides yet.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
+        } else {
+            SlideStage(
+                slide = slide,
+                aspectRatio = deck.meta.aspectRatio,
+                modifier = Modifier.fillMaxWidth().weight(1f),
+            )
+            NavigationControls(
+                slideIndex = slideIndex,
+                slideCount = slideCount,
+                onSlideIndexChange = onSlideIndexChange,
+            )
         }
     }
 }
@@ -114,10 +97,10 @@ private fun SlideStage(
         val slideWidth = minOf(maxWidth, maxHeight * ratio)
         Surface(
             modifier = Modifier.width(slideWidth).aspectRatio(ratio),
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            shadowElevation = 2.dp,
+            shape = MaterialTheme.shapes.small,
+            color = SlideTheme.Light.background,
+            border = BorderStroke(1.dp, SlideTheme.Light.border),
+            shadowElevation = 3.dp,
         ) {
             SlideCanvas(slide = slide)
         }
@@ -136,52 +119,48 @@ private fun NavigationControls(
         ((slideIndex + 1).toFloat() / slideCount).coerceIn(0f, 1f)
     }
     val lastIndex = (slideCount - 1).coerceAtLeast(0)
-    // Keep boundary-disabled buttons readable instead of relying on the faint
-    // Material default disabled alpha; colors still come from theme roles.
-    val buttonColors = ButtonDefaults.filledTonalButtonColors(
+    val buttonColors = IconButtonDefaults.filledTonalIconButtonColors(
         disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         LinearProgressIndicator(
             progress = { progress },
-            modifier = Modifier.fillMaxWidth().height(4.dp),
+            modifier = Modifier.fillMaxWidth().height(3.dp),
             color = MaterialTheme.colorScheme.primary,
             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            FilledTonalButton(
+            FilledTonalIconButton(
                 onClick = { onSlideIndexChange((slideIndex - 1).coerceAtLeast(0)) },
                 enabled = slideIndex > 0,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                modifier = Modifier.size(48.dp),
                 colors = buttonColors,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    contentDescription = "Previous slide",
                 )
-                Spacer(Modifier.width(4.dp))
-                Text(text = "Previous", maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            FilledTonalButton(
+            Text(
+                text = "Slide ${slideIndex + 1} of $slideCount",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            FilledTonalIconButton(
                 onClick = { onSlideIndexChange((slideIndex + 1).coerceAtMost(lastIndex)) },
                 enabled = slideIndex < lastIndex,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                modifier = Modifier.size(48.dp),
                 colors = buttonColors,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             ) {
-                Text(text = "Next", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.width(4.dp))
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    contentDescription = "Next slide",
                 )
             }
         }
@@ -189,14 +168,16 @@ private fun NavigationControls(
 }
 
 /**
- * Placeholder renderer: shows raw slide text with minimal heading emphasis.
- * It deliberately does not pretend to be the final SlideMD Markdown renderer.
+ * Lightweight slide preview: shows headings, lists, quotes, and code blocks
+ * with the presentation palette. Full SlideMD rendering is still planned.
  */
 @Composable
 private fun SlideCanvas(slide: Slide) {
+    val palette = SlideTheme.Light
     val lines = remember(slide.body) {
         slide.body.lines().map { it.trimEnd() }.filter { it.isNotBlank() }
     }
+    var inFence = false
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -205,28 +186,58 @@ private fun SlideCanvas(slide: Slide) {
             Text(
                 text = "Empty slide",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = palette.onSurfaceMuted,
             )
         }
         lines.forEach { line ->
             val trimmed = line.trimStart()
+            if (trimmed.startsWith("```") || trimmed.startsWith("~~~")) {
+                inFence = !inFence
+                return@forEach
+            }
             when {
+                inFence -> Text(
+                    text = line,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 13.sp,
+                        lineHeight = 20.sp,
+                    ),
+                    color = palette.onSurface,
+                )
                 trimmed.startsWith("# ") -> Text(
                     text = trimmed.removePrefix("# ").trim(),
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.onSurface,
                 )
                 trimmed.startsWith("## ") -> Text(
                     text = trimmed.removePrefix("## ").trim(),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.onSurface,
+                )
+                trimmed.startsWith("### ") -> Text(
+                    text = trimmed.removePrefix("### ").trim(),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.onSurface,
+                )
+                trimmed.startsWith("- ") || trimmed.startsWith("* ") || trimmed.startsWith("+ ") -> Text(
+                    text = "• ${trimmed.substring(2).trim()}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.onSurface,
+                )
+                trimmed.startsWith("> ") -> Text(
+                    text = trimmed.removePrefix("> ").trim(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontStyle = FontStyle.Italic,
+                    color = palette.onSurfaceMuted,
                 )
                 else -> Text(
                     text = trimmed,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = palette.onSurface,
                 )
             }
         }

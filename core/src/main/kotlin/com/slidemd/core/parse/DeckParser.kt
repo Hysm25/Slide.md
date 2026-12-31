@@ -14,8 +14,6 @@ import com.slidemd.core.model.Slide
  */
 object DeckParser {
     private const val DELIMITER = "---"
-    private const val FENCE_TICK = "```"
-    private const val FENCE_TILDE = "~~~"
 
     fun parse(source: String): Deck {
         val text = source
@@ -28,13 +26,11 @@ object DeckParser {
         var hasFrontmatter = false
         var bodyStart = 0
 
-        if (lines.firstOrNull()?.trim() == DELIMITER) {
-            val close = (1 until lines.size).firstOrNull { lines[it].trim() == DELIMITER }
-            if (close != null) {
-                hasFrontmatter = true
-                meta = parseFrontmatter(lines.subList(1, close))
-                bodyStart = close + 1
-            }
+        val frontmatterEnd = findFrontmatterEnd(lines)
+        if (frontmatterEnd != null) {
+            hasFrontmatter = true
+            meta = parseFrontmatter(lines.subList(1, frontmatterEnd))
+            bodyStart = frontmatterEnd + 1
         }
 
         val bodies = splitSlides(lines.subList(bodyStart, lines.size))
@@ -42,36 +38,82 @@ object DeckParser {
         return Deck(meta = meta, slides = slides, hasFrontmatter = hasFrontmatter)
     }
 
+    /**
+     * A leading delimiter pair is frontmatter only when the block contains at
+     * least one YAML-style `key: value` line. Otherwise a document that starts
+     * with a bare `---` and later adds slide separators would silently swallow
+     * its first slide as metadata.
+     */
+    private fun findFrontmatterEnd(lines: List<String>): Int? {
+        if (lines.firstOrNull()?.trim() != DELIMITER) return null
+        val close = (1 until lines.size).firstOrNull { lines[it].trim() == DELIMITER }
+            ?: return null
+        val hasMetadata = lines.subList(1, close).any { raw ->
+            val line = raw.trim()
+            if (line.isEmpty() || line.startsWith("#")) return@any false
+            val colon = line.indexOf(':')
+            colon > 0 && line.substring(0, colon).isNotBlank()
+        }
+        return if (hasMetadata) close else null
+    }
+
     private fun splitSlides(lines: List<String>): List<String> {
         val chunks = mutableListOf(mutableListOf<String>())
-        var openFence: String? = null
+        var fence: Fence? = null
+        var sawSeparator = false
 
         for (line in lines) {
             val trimmed = line.trim()
-            val marker = fenceMarker(trimmed)
-            if (openFence == null && marker != null) {
-                openFence = marker
-            } else if (openFence != null && marker == openFence) {
-                openFence = null
-            }
-
-            if (openFence == null && marker == null && trimmed == DELIMITER) {
-                chunks.add(mutableListOf())
+            if (fence == null) {
+                val opening = openingFence(trimmed)
+                if (opening != null) {
+                    fence = opening
+                    chunks.last().add(line)
+                    continue
+                }
+                if (trimmed == DELIMITER) {
+                    chunks.add(mutableListOf())
+                    sawSeparator = true
+                } else {
+                    chunks.last().add(line)
+                }
             } else {
+                if (isClosingFence(trimmed, fence)) fence = null
                 chunks.last().add(line)
             }
         }
 
-        return chunks
-            .map { it.joinToString("\n").trim('\n').trimEnd() }
-            .filter { it.isNotBlank() }
-            .ifEmpty { listOf("") }
+        val bodies = chunks.map { it.joinToString("\n").trim('\n').trimEnd() }
+        val slides = mutableListOf<String>()
+        for (i in bodies.indices) {
+            val body = bodies[i]
+            if (body.isNotBlank()) {
+                slides.add(body)
+            } else if (i == bodies.lastIndex && sawSeparator && slides.isNotEmpty()) {
+                // Keep a pending empty slide when the document ends with a
+                // separator, so typing `---` immediately creates the next slide.
+                slides.add("")
+            }
+        }
+        return slides.ifEmpty { listOf("") }
     }
 
-    private fun fenceMarker(trimmedLine: String): String? = when {
-        trimmedLine.startsWith(FENCE_TICK) -> FENCE_TICK
-        trimmedLine.startsWith(FENCE_TILDE) -> FENCE_TILDE
-        else -> null
+    private data class Fence(val char: Char, val length: Int)
+
+    private fun openingFence(trimmedLine: String): Fence? {
+        val first = trimmedLine.firstOrNull() ?: return null
+        if (first != '`' && first != '~') return null
+        val length = trimmedLine.takeWhile { it == first }.length
+        if (length < 3) return null
+        // CommonMark forbids backticks in the info string of a backtick fence.
+        if (first == '`' && trimmedLine.substring(length).contains('`')) return null
+        return Fence(first, length)
+    }
+
+    private fun isClosingFence(trimmedLine: String, fence: Fence): Boolean {
+        val length = trimmedLine.takeWhile { it == fence.char }.length
+        if (length < fence.length) return false
+        return trimmedLine.substring(length).isBlank()
     }
 
     private fun parseFrontmatter(lines: List<String>): DeckMeta {
