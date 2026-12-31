@@ -80,6 +80,7 @@ fun SlideMDApp() {
     var slideIndex by rememberSaveable { mutableIntStateOf(0) }
     var openedName by rememberSaveable { mutableStateOf<String?>(null) }
     var isOpening by remember { mutableStateOf(false) }
+    var openGeneration by remember { mutableIntStateOf(0) }
     var phonePane by rememberSaveable { mutableStateOf(PhonePane.EDIT) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -103,6 +104,7 @@ fun SlideMDApp() {
                     editorValue = TextFieldValue(file.content, selection = TextRange.Zero)
                     slideIndex = 0
                     phonePane = PhonePane.EDIT
+                    openGeneration++
                     snackbarHostState.showSnackbar("Opened ${file.displayName}")
                 }.onFailure { error ->
                     snackbarHostState.showSnackbar(
@@ -152,6 +154,8 @@ fun SlideMDApp() {
                 subtitle = subtitle,
                 onOpenClick = onOpenClick,
                 openEnabled = !isOpening,
+                openGeneration = openGeneration,
+                openedMode = if (isExpanded) TabletMode.SPLIT else TabletMode.EDIT,
             )
         } else {
             PhoneWorkspace(
@@ -266,8 +270,18 @@ private fun TabletWorkspace(
     subtitle: String,
     onOpenClick: () -> Unit,
     openEnabled: Boolean,
+    openGeneration: Int,
+    openedMode: TabletMode,
 ) {
     val focusManager = LocalFocusManager.current
+    // A newly opened file should be visible in the editor. Keep manual mode
+    // switches untouched by only reacting when an open actually completes.
+    LaunchedEffect(openGeneration) {
+        if (openGeneration > 0) {
+            focusManager.clearFocus()
+            onModeChange(openedMode)
+        }
+    }
     Scaffold(
         modifier = Modifier.fillMaxSize().imePadding(),
         topBar = {
