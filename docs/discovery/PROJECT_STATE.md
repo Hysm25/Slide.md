@@ -1,9 +1,11 @@
 # SlideMD — Project State (Discovery Phase)
 
 Last updated: 2026-12-31
-Phase: **Skeleton stabilization** — discovery remains paused; the bootstrap
-skeleton was reviewed and prepared for its first GitHub Actions run. Build and
-unit tests are **not yet verified** until that run completes (see section 3a).
+Phase: **Skeleton stabilization** — discovery remains paused. The bootstrap
+skeleton was reviewed, fixed, pushed, and its first GitHub Actions run
+**succeeded** (run 53050444737, commit 7f645b3). Core unit tests and the debug
+APK build are **verified**; app runtime behavior remains unverified (see
+section 3a).
 
 This file is the living record of confirmed decisions, proposals, open questions,
 and status. It is updated after each discovery conversation.
@@ -19,7 +21,7 @@ and status. It is updated after each discovery conversation.
 | OpenCode | v2.6.4 |
 | EGM plugin | `opencode-egm` 0.1.3, installed from npm cache and listed by `opencode plugin list` |
 | Android toolchain | `java`, `gradle`, `adb` not installed (local APK builds are out of scope by design) |
-| Git | 2.56.1 available; local repository on `main`; remote `origin` = `git@github.com:Hysm25/Slide.md.git` (repository exists, empty before the skeleton push; SSH + `gh` authenticated as `Hysm25`) |
+| Git | 2.56.1; local repo on `main`; remote `origin` = `git@github.com:Hysm25/Slide.md.git`; initial skeleton commit `7f645b3` pushed to `origin/main` on 2026-12-31 (SSH + `gh` authenticated as `Hysm25`) |
 
 ## 2. EGM Plugin (verified against installed source and `plugin.json`)
 
@@ -74,8 +76,9 @@ and status. It is updated after each discovery conversation.
   wherever practical.
 - Android APK builds via GitHub Actions. No local APK builds on the phone or in
   Termux/proot Fedora.
-- GitHub repository creation/publishing is deferred to a later stage, but the
-  project layout and build configuration must be ready for it.
+- GitHub repository creation/publishing was deferred during discovery; on
+  2026-12-31 the existing remote `Hysm25/Slide.md` was connected and the
+  skeleton pushed. Builds remain GitHub Actions only.
 
 ### Product scope (Topic 1 — answered 2026-12-31)
 - **Primary user:** the user personally. This is a personal tool, not initially a
@@ -553,15 +556,16 @@ Status vocabulary used throughout the program:
 - **CONFIRMED** — decided by the user; binding for the spec.
 - **PROPOSED** — recommended by the agent; awaits the user's confirmation.
 - **UNRESOLVED** — open question; user has not decided.
-- **BLOCKED** — cannot be verified in this environment (no Android toolchain,
-  no repo, builds only on GitHub Actions); needs a spike / external run.
-  A blocked assumption is never recorded as fact.
+- **BLOCKED** — cannot yet be verified: the spike code is not written yet, or
+  verification needs a device/emulator path that CI does not provide yet
+  (builds still run only on GitHub Actions). A blocked assumption is never
+  recorded as fact.
 
 | # | Area | Status |
 | --- | --- | --- |
-| V1 | PDF proof of concept: slide-sized vector pages, selectable Arabic/English text, embedded fonts, equations, SVG text | CONFIRMED criteria (strict logical-order Arabic; fix PDF layer); execution BLOCKED |
-| V2 | Math engine: validate RaTeX-style on Android; JLaTeXMath fallback | CONFIRMED criteria (fixed academic test set, LTR math, fallback on hard failure); execution BLOCKED |
-| V3 | Diagram engine: Pele + embedded QuickJS, SVG parsing, memory, errors; backend replaceable | CONFIRMED failure display (neutral placeholder); spike criteria PROPOSED, execution BLOCKED |
+| V1 | PDF proof of concept: slide-sized vector pages, selectable Arabic/English text, embedded fonts, equations, SVG text | CONFIRMED criteria (strict logical-order Arabic; fix PDF layer); execution BLOCKED (spike not written yet) |
+| V2 | Math engine: validate RaTeX-style on Android; JLaTeXMath fallback | CONFIRMED criteria (fixed academic test set, LTR math, fallback on hard failure); execution BLOCKED (spike not written yet) |
+| V3 | Diagram engine: Pele + embedded QuickJS, SVG parsing, memory, errors; backend replaceable | CONFIRMED failure display (neutral placeholder); spike criteria PROPOSED, execution BLOCKED (spike not written yet) |
 | V4 | Overflow UX: owner-facing overflow indicator in Preview (revisits T18a) | CONFIRMED (Preview frame + corner badge; Presenting/PDF clean) |
 | V5 | Document reliability: atomic saves, undo/redo, external changes, conflicts | CONFIRMED (V5a atomic saves; V5b undo boundaries; V5c deletion banner) |
 | V6 | Assets: missing, moved, or deleted referenced assets | CONFIRMED (neutral placeholder; editor warning; export allowed; relative paths only) |
@@ -576,10 +580,11 @@ selectable Arabic/English text. Detailed RTL/accessibility rules are discussed
 under V7.
 
 #### V1 — PDF proof of concept (status: UNRESOLVED criteria; execution BLOCKED)
-- **Why BLOCKED:** no Java/Gradle/Android SDK on the host; APK builds happen only
-  on GitHub Actions and repository creation is deferred. No PoC can be executed
-  or measured until a repo + CI (or a device) exists. All results below remain
-  unverified assumptions, not facts.
+- **Why BLOCKED:** the repository and CI now exist (section 3a), but the PDF
+  proof-of-concept spike has not been written yet; the host still has no
+  Java/Gradle/Android SDK, and on-device copy verification needs a
+  device/emulator path not yet set up in CI. No PoC has been executed or
+  measured, so all results below remain unverified assumptions, not facts.
 - **Desk research (sources, not results):**
   - Native `PdfDocument` draws through Skia's PDF backend. Skia shapes text with
     HarfBuzz and emits embedded subset fonts with ToUnicode maps, but RTL runs
@@ -682,17 +687,29 @@ but the spike modules are not written yet, so execution stays BLOCKED.
   Prev/Next slide stepping; the preview is explicitly a **raw-text placeholder**
   with heading emphasis, not the SlideMD renderer.
 - `README.md`, `.gitignore` (build outputs, local SDK config, `.kotlin/`),
-  `.github/workflows/android.yml`; remote `origin` connected. Repo-local Git
+  `.github/workflows/android.yml`. Initial skeleton commit `7f645b3` on `main`
+  was pushed to `origin` (`git@github.com:Hysm25/Slide.md.git`). Repo-local Git
   identity set from the verified GitHub account (`Hysm25` /
   `302650875+Hysm25@users.noreply.github.com`, GitHub noreply address).
 
-### Classification (as of 2026-12-31, before the first CI run)
+### Classification (as of 2026-12-31, after CI run 53050444737)
 - **Implemented**: core model + parser + 12 unit tests; Compose editor/preview
   skeleton; Gradle config; CI workflow; docs.
-- **Tested and verified**: source review only. **Nothing has been executed**
-  (no local JDK/Gradle/Android SDK; tests and build only run in GitHub Actions).
-- **Implemented but not yet verified**: everything listed under "Implemented" —
-  in particular the 12 JUnit tests and the debug APK build.
+- **Tested and verified**: GitHub Actions run
+  [#53050444737](https://github.com/Hysm25/Slide.md/actions/runs/53050444737)
+  (push to `main`, commit `7f645b3`, conclusion **success**, job `build` took
+  2m47s) succeeded end to end on its first run:
+  - `:core:test` — BUILD SUCCESSFUL; the 12 JUnit tests in `DeckParserTest`
+    ran and passed (see "Build verification status").
+  - `:app:assembleDebug` — BUILD SUCCESSFUL; the debug APK was built and
+    uploaded as artifact `slidemd-debug-apk`.
+  - JDK 17, Android SDK (platform 35, build-tools 35.0.0), Gradle 8.10.2, and
+    dependency resolution all worked in CI.
+- **Implemented but not yet verified**: runtime behavior of the Compose app on
+  a device or emulator (the APK compiles and packages, but no UI/instrumented
+  test runs and the app has not been launched), on-device installation,
+  preview/bidi behavior in the UI, release builds/signing, and parser edge
+  cases outside the 12 tests.
 - **Planned**: real parser/Markdown, SAF storage and autosave, layout engine,
   display list, Compose/PDF renderers, themes/fonts, math, diagrams, charts,
   code highlighting, numbering/references, RTL mirroring, presenting, PDF
@@ -707,22 +724,22 @@ layout engine and display list, themes, fonts, math, diagrams, charts, code
 highlighting, numbering/references, RTL layout mirroring, presenting, PDF
 export, settings, and all spike modules.
 
-### Build verification status: PENDING first CI run (unverified)
-The skeleton has **never been compiled or tested**: the host has no
-JDK/Gradle/Android SDK and builds happen only on GitHub Actions. Review
-corrected the Gradle version (8.10.2), refreshed the workflow action majors,
-and added four parser tests; the first push to `Hysm25/Slide.md` triggers the
-first run. Its result will be recorded in the status log.
-
-Static review notes (not a substitute for execution):
-- Toolchain compatibility by documentation: AGP 8.7.3 needs Gradle ≥ 8.9 and
-  JDK 17; Kotlin 2.1.0 supports Gradle up to 8.10; Compose compiler plugin
-  2.1.0 matches Kotlin 2.1.0; compileSdk 35 is supported by AGP 8.7.
-- `src/main/kotlin` is a default Kotlin source root for Android modules
-  (also confirmed in Android's "Add Kotlin" documentation).
-- Remaining first-run risks: Compose Material3 API signatures, SDK/package
-  install step in `android-actions/setup-android@v4`, and `gradle/actions`
-  v6 behavior without a committed wrapper.
+### Build verification status: VERIFIED by first CI run (2026-12-31)
+- **Workflow run:** [Android CI #53050444737](https://github.com/Hysm25/Slide.md/actions/runs/53050444737),
+  triggered by pushing `7f645b3` to `main`; conclusion **success**.
+- **Android SDK setup:** `android-actions/setup-android@v4` installed
+  `platforms;android-35` and `build-tools;35.0.0`; step succeeded.
+- **Core unit tests:** `gradle :core:test` — BUILD SUCCESSFUL; the task
+  executed (not up-to-date) and all 12 tests passed.
+- **Debug APK:** `gradle :app:assembleDebug` — BUILD SUCCESSFUL; the APK upload
+  step succeeded (artifact `slidemd-debug-apk`).
+- **Not verified by this run:** app runtime/UI behavior on a device or emulator
+  (no emulator, instrumented, or UI tests in CI), installing/launching the APK,
+  release builds/signing, and every feature listed under "Planned".
+- **Process notes:** Review corrected the local Gradle version from 8.11.1 to
+  8.10.2 before the first run (Kotlin 2.1.0 supported range), refreshed workflow
+  action majors, and added four parser tests. These changes were validated by
+  the successful run above.
 
 ## 4. Proposed Ideas (unconfirmed — do not treat as decisions)
 
@@ -968,4 +985,14 @@ Status: `[x]` answered (details in section 3), `[>]` asking now, `[ ]` pending.
   from 8.11.1 to 8.10.2 to stay inside Kotlin 2.1.0's supported range while
   meeting AGP 8.7.3's minimum (≥ 8.9). Added 4 parser tests (total 12).
   Documentation now separates Implemented / Verified / Implemented-but-
-  unverified / Planned / Unresolved. First CI run pending.
+  unverified / Planned / Unresolved. First CI run was pending at that point.
+- **2026-12-31** — Skeleton stabilization verified. Committed the skeleton as
+  `7f645b3` ("Bootstrap SlideMD skeleton with core parser and Android CI") on
+  `main` and pushed to `origin` (`Hysm25/Slide.md`); repo-local identity
+  `Hysm25 <302650875+Hysm25@users.noreply.github.com>`. GitHub Actions run
+  [#53050444737](https://github.com/Hysm25/Slide.md/actions/runs/53050444737)
+  **succeeded**: `:core:test` passed (12 tests), `:app:assembleDebug` built the
+  debug APK and uploaded artifact `slidemd-debug-apk`. Core tests and debug
+  build are now **tested and verified**; app runtime is **implemented but not
+  yet verified**; V7e, V8–V10, T20–T24 remain **unresolved**. No feature work
+  (SAF, autosave, rendering, PDF) was started.
