@@ -3,7 +3,6 @@ package com.slidemd.app.ui
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -53,7 +52,7 @@ internal class MarkdownVisualTransformation(
 
     override fun filter(text: AnnotatedString): TransformedText {
         val source = text.text
-        val builder = buildAnnotatedString { append(text) }
+        val builder = AnnotatedString.Builder().apply { append(text) }
 
         val hiddenMarker = SpanStyle(color = Color.Transparent, fontSize = 1.sp)
         val visibleMarker = SpanStyle(color = colors.muted, fontWeight = FontWeight.Normal)
