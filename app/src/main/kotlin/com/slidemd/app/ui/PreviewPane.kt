@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -135,6 +136,12 @@ private fun NavigationControls(
         ((slideIndex + 1).toFloat() / slideCount).coerceIn(0f, 1f)
     }
     val lastIndex = (slideCount - 1).coerceAtLeast(0)
+    // Keep boundary-disabled buttons readable instead of relying on the faint
+    // Material default disabled alpha; colors still come from theme roles.
+    val buttonColors = ButtonDefaults.filledTonalButtonColors(
+        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         LinearProgressIndicator(
@@ -151,6 +158,7 @@ private fun NavigationControls(
                 onClick = { onSlideIndexChange((slideIndex - 1).coerceAtLeast(0)) },
                 enabled = slideIndex > 0,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                colors = buttonColors,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 Icon(
@@ -165,6 +173,7 @@ private fun NavigationControls(
                 onClick = { onSlideIndexChange((slideIndex + 1).coerceAtMost(lastIndex)) },
                 enabled = slideIndex < lastIndex,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                colors = buttonColors,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 Text(text = "Next", maxLines = 1, overflow = TextOverflow.Ellipsis)
